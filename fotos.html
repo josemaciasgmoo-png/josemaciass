@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fotos</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: #373737; font: 15px system-ui, sans-serif; }
+  main { display: grid; place-items: center; min-height: 100vh; height: 100dvh; border: 1px solid #e5e5e5; border-radius: 10px; padding: 8px; position: relative; }
+  img { width: 100%; height: 100%; min-height: 0; object-fit: contain; border-radius: 5px; }
+  p { text-align: center; margin: 8px; }
+  button { position: absolute; right: 16px; bottom: 16px; padding: 6px 12px; border: 1px solid #e5e5e5; border-radius: 20px; background: #fff; color: #373737; font: inherit; cursor: pointer; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<main aria-label="Galería de fotos">
+  <img id="photo" alt="" hidden>
+  <p id="status">Buscando fotos…</p>
+  <button id="toggle" type="button" hidden>Pausar</button>
+</main>
+<script>
+  const interval = 30_000;
+  // Agregá más nombres acá si querés usar más de cinco fotos.
+  const filenames = ["1.jpg","2.jpeg","3.jpeg","4.jpeg","5.png"];
+  const photo = document.querySelector('#photo');
+  const status = document.querySelector('#status');
+  const toggle = document.querySelector('#toggle');
+  let photos = [];
+  let current = 0;
+  let timer;
+
+  function showPhoto() {
+    photo.src = photos[current];
+    photo.alt = 'Foto ' + (current + 1) + ' de ' + photos.length;
+  }
+
+  function start() {
+    timer = setInterval(() => {
+      current = (current + 1) % photos.length;
+      showPhoto();
+    }, interval);
+    toggle.textContent = 'Pausar';
+  }
+
+  toggle.addEventListener('click', () => {
+    if (timer !== undefined) {
+      clearInterval(timer);
+      timer = undefined;
+      toggle.textContent = 'Reanudar';
+    } else {
+      start();
+    }
+  });
+
+  function loadPhoto(filename) {
+    return new Promise(resolve => {
+      const candidate = new Image();
+      candidate.onload = () => resolve(filename);
+      candidate.onerror = () => resolve(null);
+      candidate.src = filename;
+    });
+  }
+
+  Promise.all(filenames.map(loadPhoto)).then(results => {
+    photos = results.filter(Boolean);
+    if (!photos.length) {
+      status.textContent = 'Subí las fotos 1.jpg, 2.jpeg, 3.jpeg, 4.jpeg y 5.png junto a fotos.html.';
+      return;
+    }
+    showPhoto();
+    status.hidden = true;
+    photo.hidden = false;
+    if (photos.length > 1) {
+      toggle.hidden = false;
+      start();
+    }
+  });
+</script>
+</body>
+</html>
